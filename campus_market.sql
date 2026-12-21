@@ -469,10 +469,13 @@ DELIMITER ;
 DELIMITER ;;
 CREATE PROCEDURE `sp_finish_order`(
   IN p_order_id INT UNSIGNED,
+  IN p_user_id  INT UNSIGNED,
   IN p_success  BOOLEAN          
 )
 BEGIN
-  DECLARE v_item INT UNSIGNED;
+  DECLARE v_item   INT UNSIGNED;
+  DECLARE v_buyer  INT UNSIGNED;
+  DECLARE v_seller INT UNSIGNED;
   DECLARE v_status ENUM('pending','completed','cancelled');
 
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
@@ -483,11 +486,17 @@ BEGIN
 
   START TRANSACTION;
 
-  SELECT item_id, status INTO v_item, v_status
+  SELECT item_id, buyer_id, status INTO v_item, v_buyer, v_status
   FROM orders WHERE order_id = p_order_id
   FOR UPDATE;
 
-  IF v_status IS NULL OR v_status <> 'pending' THEN
+  SELECT seller_id INTO v_seller FROM items WHERE item_id = v_item;
+
+  IF v_status IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Order does not exist';
+  ELSEIF p_user_id IS NULL OR (p_user_id <> v_buyer AND p_user_id <> v_seller) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'You are not part of this order';
+  ELSEIF v_status <> 'pending' THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Order is not pending';
   END IF;
 

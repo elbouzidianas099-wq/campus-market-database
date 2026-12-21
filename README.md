@@ -13,6 +13,7 @@ This is the MySQL 8.0 database for a second-hand marketplace where students buy 
 | `campus_market.sql` | Full dump of the database, with schema, sample data, procedures, triggers and views. Import this file to get everything at once. |
 | `sql/campus_market_schema.sql` | Tables, keys, constraints, indexes, procedures, triggers and sample data (Sections 3.4–3.7) |
 | `sql/constraint_tests.sql` | Integrity tests that check every constraint rejects bad data (Section 3.6) |
+| `sql/finish_order_test.sql` | Checks that only the buyer or seller can finish or cancel an order (Section 3.7) |
 | `sql/concurrency_demo.sql` | Two buyers trying to buy the same item, with and without `SELECT ... FOR UPDATE` (Section 3.8) |
 | `sql/campus_market_security.sql` | Roles, users and privileges (Section 3.9) |
 | `sql/campus_market_queries.sql` | The course queries: joins, set operations, aggregates, NULLs, subqueries, division, views (Section 3.10) |
