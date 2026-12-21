@@ -7,9 +7,15 @@
 --     sp_finish_order, and reviews only through sp_add_review.
 --     Procedures run with their creator's rights (SQL SECURITY DEFINER),
 --     so they can write to orders/reviews even though students cannot.
+--     sp_finish_order also refuses anyone who is not the buyer or seller.
 --   * On users, students may only read the public columns: email, phone
 --     and password_hash stay hidden (column-level privilege).
 --   * Admins (moderators) can do everything inside campus_market.
+--
+-- Known limits: privileges work per table or column, not per row, so a
+-- student account can read all messages and orders and update any item.
+-- The procedures trust the user id they receive, so the application must
+-- pass the id of the student who is logged in.
 -- =====================================================================
 
 DROP USER IF EXISTS 'stu_demo'@'localhost', 'admin_demo'@'localhost';

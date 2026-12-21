@@ -256,13 +256,18 @@ END //
 
 -- =====================================================================
 -- PROCEDURE : finish or cancel an order
+-- Only the buyer or the seller of the order may do this. p_user_id is
+-- the logged-in student; the application must pass the real one.
 -- =====================================================================
 CREATE PROCEDURE sp_finish_order(
   IN p_order_id INT UNSIGNED,
+  IN p_user_id  INT UNSIGNED,    -- who is asking
   IN p_success  BOOLEAN          -- TRUE = trade done, FALSE = cancelled
 )
 BEGIN
-  DECLARE v_item INT UNSIGNED;
+  DECLARE v_item   INT UNSIGNED;
+  DECLARE v_buyer  INT UNSIGNED;
+  DECLARE v_seller INT UNSIGNED;
   DECLARE v_status ENUM('pending','completed','cancelled');
 
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
@@ -273,11 +278,18 @@ BEGIN
 
   START TRANSACTION;
 
-  SELECT item_id, status INTO v_item, v_status
+  SELECT item_id, buyer_id, status INTO v_item, v_buyer, v_status
   FROM orders WHERE order_id = p_order_id
   FOR UPDATE;
 
-  IF v_status IS NULL OR v_status <> 'pending' THEN
+  SELECT seller_id INTO v_seller FROM items WHERE item_id = v_item;
+
+  -- a stranger must not be able to finish or cancel someone else's order
+  IF v_status IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Order does not exist';
+  ELSEIF p_user_id IS NULL OR (p_user_id <> v_buyer AND p_user_id <> v_seller) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'You are not part of this order';
+  ELSEIF v_status <> 'pending' THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Order is not pending';
   END IF;
 
@@ -356,7 +368,7 @@ INSERT INTO favorites (user_id, item_id) VALUES (2,1),(3,1),(4,2),(1,4);
 
 -- Demo the full workflow:
 CALL sp_place_order(1, 2, 'Library entrance', @oid);     -- Zhang Min buys the textbook
-CALL sp_finish_order(@oid, TRUE);                         -- trade completed
+CALL sp_finish_order(@oid, 2, TRUE);                      -- buyer confirms: trade completed
 CALL sp_add_review(@oid, 2, 5, 'Book exactly as described, friendly seller');  -- Zhang Min rates Li Wei
 
 -- Try these to show constraints working (each should FAIL):

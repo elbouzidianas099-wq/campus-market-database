@@ -25,7 +25,7 @@ UPDATE items SET status = 'reserved' WHERE item_id = 3;
 COMMIT;
 
 -- window B (Wang Fang)
-DO SLEEP(2);
+DO SLEEP(3);
 START TRANSACTION;
 SELECT 'Wang Fang (4)' AS buyer, item_id, title, status FROM items WHERE item_id = 3;
 DO SLEEP(5);
@@ -54,7 +54,7 @@ UPDATE items SET status = 'reserved' WHERE item_id = 3;
 COMMIT;
 
 -- window B (Wang Fang)
-DO SLEEP(2);
+DO SLEEP(3);
 SET @t0 = SYSDATE(6);
 CALL sp_place_order(3, 4, 'Library entrance', @order_id);   -- ERROR: Item is not available
 SELECT ROUND(TIMESTAMPDIFF(MICROSECOND, @t0, SYSDATE(6)) / 1000000, 2) AS seconds_waited_for_lock;
